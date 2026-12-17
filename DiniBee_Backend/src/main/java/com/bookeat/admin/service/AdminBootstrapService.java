@@ -22,8 +22,8 @@ public class AdminBootstrapService {
     public void createFirstAdmin(String email, String password) {
         jdbc.execute("select pg_advisory_xact_lock(72641531)");
         if (email == null || !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$") || email.length() > 320
-                || !PasswordRules.valid(password) || password.length() < 20)
-            throw new IllegalArgumentException("Bootstrap requires a valid email and a password of 20+ characters within 72 UTF-8 bytes");
+                || !PasswordRules.valid(password))
+            throw new IllegalArgumentException("Bootstrap requires a valid email and a password of 8+ characters within 72 UTF-8 bytes");
         String normalized = email.trim().toLowerCase(Locale.ROOT);
         User user = users.findByEmail(normalized).orElseGet(() -> {
             User u = new User();
