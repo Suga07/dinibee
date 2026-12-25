@@ -215,7 +215,7 @@ async function downloadPrivateDocument(restaurantId: string, doc: any) {
       if (!response.ok) continue;
       const contentType = response.headers.get("content-type") || "";
       if (contentType.includes("application/json")) {
-        const payload = await response.json().catch(() => null);
+        const payload: any = await response.json().catch(() => null);
         const nested = payload?.fileUrl ?? payload?.downloadUrl ?? payload?.url ?? payload?.data?.fileUrl ?? payload?.data?.downloadUrl ?? payload?.data?.url;
         if (nested) {
           const nestedResponse = await fetch(productionMediaUrl(nested), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
@@ -324,7 +324,7 @@ export function RestaurantOnboardingV17() {
     <div className={selected ? "v19-split-layout has-detail" : "v19-split-layout"}>
       <main className="v19-main-pane">
         <div className="v19-title-row"><div><h1>Restaurant Onboarding</h1><p>Review and manage restaurant partner applications</p></div><div className="v19-view-tools"><select className="v19-native-select v19-compact-select" value={sortOrder} onChange={e=>setSortOrder(e.target.value as "newest"|"oldest")} aria-label="Sort onboarding applications"><option value="newest">Newest First</option><option value="oldest">Oldest First</option></select></div></div>
-        <div className="v19-tabbar">{[["SUBMITTED","Pending"],["APPROVED","Approved"],["REJECTED","Rejected"],["SUSPENDED","Suspended"]].map(([value,label]) => <button key={value} className={status===value?"active":""} onClick={()=>setStatus(value)}>{label} <span>({countFor(value)})</span></button>)}</div>
+        <div className="v19-tabbar">{[["SUBMITTED","Pending"],["DRAFT","Drafts"],["APPROVED","Approved"],["REJECTED","Rejected"],["SUSPENDED","Suspended"]].map(([value,label]) => <button key={value} className={status===value?"active":""} onClick={()=>setStatus(value)}>{label} <span>({countFor(value)})</span></button>)}</div>
         <div className="v19-filter-row"><select className="v19-native-select" value={typeFilter} onChange={e=>setTypeFilter(e.target.value)} aria-label="Restaurant type"><option value="ALL">All Types</option>{typeOptions.map(v=><option key={v} value={v}>{v}</option>)}</select><select className="v19-native-select" value={locationFilter} onChange={e=>setLocationFilter(e.target.value)} aria-label="Location"><option value="ALL">All Locations</option>{locationOptions.map(v=><option key={v} value={v}>{v}</option>)}</select><select className="v19-native-select" value={documentFilter} onChange={e=>setDocumentFilter(e.target.value)} aria-label="Document status"><option value="ALL">All Documents</option><option value="COMPLETE">Documents Complete</option><option value="INCOMPLETE">Documents Missing</option></select><FilterInput value={query} onChange={setQuery} placeholder="Search by name, owner, phone…"/></div>
         {error ? <div className="page-error panel-card">{error}</div> : null}
         <div className="v19-onboarding-grid">{filtered.map((r) => <article className={selected?.id===r.id?"v19-onboarding-card selected":"v19-onboarding-card"} key={r.id}>

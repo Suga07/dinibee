@@ -1,24 +1,51 @@
 import { normalizeRestaurantDetail } from "./restaurant-detail.mjs";
 import { apiClient } from "@/lib/bookeat/api";
 import { demoStore } from "@/lib/bookeat/demo-data";
-import { readCollection, runMutation, unwrapResource } from "@/lib/bookeat/services/data-source";
+import { isDemoDataEnabled, runMutation, unwrapCollection, unwrapResource } from "@/lib/bookeat/services/data-source";
 import type { BusinessService, RestaurantApprovalStatus, RestaurantRecord } from "@/lib/bookeat/types";
 
 export function normalizeBusinessService(value: string): BusinessService {
   return value === "QUEUEBEE" ? "DINITICKET" : value as BusinessService;
 }
 
+async function fetchAllRestaurantPages(basePath: string): Promise<RestaurantRecord[]> {
+  const all: RestaurantRecord[] = [];
+  const size = 100;
+  let page = 0;
+  const separator = basePath.includes("?") ? "&" : "?";
+
+  while (page < 20) {
+    const res = await apiClient.get<any>(`${basePath}${separator}page=${page}&size=${size}`);
+    const rows = unwrapCollection<RestaurantRecord>(res);
+    all.push(...rows);
+
+    const meta = res?.data && !Array.isArray(res.data) ? res.data : res;
+    const totalPages = typeof meta?.totalPages === "number" ? meta.totalPages : undefined;
+    if (totalPages !== undefined) {
+      if (page + 1 >= totalPages) break;
+    } else if (rows.length < size) {
+      break;
+    }
+    page += 1;
+  }
+
+  return all;
+}
+
 export const restaurantService = {
-  list: (status?: RestaurantApprovalStatus) =>
-    readCollection(
-      () => {
-        if (status === "PENDING") {
-          return apiClient.get<RestaurantRecord[]>("/admin/restaurants/pending");
-        }
-        return apiClient.get<RestaurantRecord[]>(`/admin/restaurants${status ? `?approvalStatus=${status}` : ""}`);
-      },
-      () => demoStore.restaurants.filter((item) => !status || item.approvalStatus === status),
-    ),
+  list: async (status?: RestaurantApprovalStatus): Promise<RestaurantRecord[]> => {
+    try {
+      const path = status === "PENDING"
+        ? "/admin/restaurants/pending"
+        : `/admin/restaurants${status ? `?approvalStatus=${status}` : ""}`;
+      return await fetchAllRestaurantPages(path);
+    } catch (err) {
+      if (isDemoDataEnabled) {
+        return demoStore.restaurants.filter((item) => !status || item.approvalStatus === status);
+      }
+      throw err;
+    }
+  },
 
   /**
    * Fetch the full Detail DTO for a single restaurant.
