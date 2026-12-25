@@ -85,8 +85,8 @@ export const restaurantService = {
 
           // 3. Verify Documents
           try {
-            const docsRes = await apiClient.get<any[]>(`/admin/restaurants/${id}/documents`);
-            const documents = docsRes.data || [];
+            const docsRes = await apiClient.get<any>(`/admin/restaurants/${id}/documents`);
+            const documents = unwrapCollection<any>(docsRes);
             for (const doc of documents) {
               const vRes = await apiClient.put<RestaurantRecord>(`/admin/restaurants/${id}/documents/${doc.id}/verification`, { 
                 version: currentVersion, 
@@ -101,7 +101,7 @@ export const restaurantService = {
           // 4. Finally Approve
           const latestRes = await apiClient.get<any>(`/admin/restaurants/${id}`);
           const actualVersion = latestRes.data?.version ?? currentVersion;
-          const mappedServices = requestedServices.map(s => s === "QUEUEBEE" ? "DINITICKET" : s);
+          const mappedServices = requestedServices.map(normalizeBusinessService);
           return apiClient.put<RestaurantRecord>(`/admin/restaurants/${id}/approve`, {
             version: actualVersion,
             services: mappedServices,
